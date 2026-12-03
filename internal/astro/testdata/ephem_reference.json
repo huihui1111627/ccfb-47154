@@ -1,0 +1,122 @@
+[
+ {
+  "name": "beijing",
+  "lat": 39.9042,
+  "lon": 116.4074,
+  "date": "2026-12-04",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2026-12-03T23:19:12Z",
+  "ephem_sunset_utc": "2026-12-04T08:49:24Z",
+  "polar": null
+ },
+ {
+  "name": "beijing-summer",
+  "lat": 39.9042,
+  "lon": 116.4074,
+  "date": "2026-06-21",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2026-06-20T20:45:56Z",
+  "ephem_sunset_utc": "2026-06-21T11:46:17Z",
+  "polar": null
+ },
+ {
+  "name": "beijing-leap",
+  "lat": 39.9042,
+  "lon": 116.4074,
+  "date": "2024-02-29",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2024-02-28T22:49:03Z",
+  "ephem_sunset_utc": "2024-02-29T10:05:11Z",
+  "polar": null
+ },
+ {
+  "name": "beijing-newyear",
+  "lat": 39.9042,
+  "lon": 116.4074,
+  "date": "2027-01-01",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2026-12-31T23:35:52Z",
+  "ephem_sunset_utc": "2027-01-01T08:59:34Z",
+  "polar": null
+ },
+ {
+  "name": "harbin",
+  "lat": 45.8033,
+  "lon": 126.535,
+  "date": "2026-12-04",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2026-12-03T22:57:26Z",
+  "ephem_sunset_utc": "2026-12-04T07:50:05Z",
+  "polar": null
+ },
+ {
+  "name": "mohe-winter",
+  "lat": 53.4833,
+  "lon": 122.533,
+  "date": "2026-12-21",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2026-12-21T00:03:35Z",
+  "ephem_sunset_utc": "2026-12-21T07:31:54Z",
+  "polar": null
+ },
+ {
+  "name": "mohe-summer",
+  "lat": 53.4833,
+  "lon": 122.533,
+  "date": "2026-06-21",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2026-06-20T19:20:35Z",
+  "ephem_sunset_utc": "2026-06-21T12:22:38Z",
+  "polar": null
+ },
+ {
+  "name": "tromso-summer",
+  "lat": 69.6492,
+  "lon": 18.9553,
+  "date": "2026-06-21",
+  "utc_offset": 2,
+  "ephem_sunrise_utc": null,
+  "ephem_sunset_utc": null,
+  "polar": "day"
+ },
+ {
+  "name": "tromso-winter",
+  "lat": 69.6492,
+  "lon": 18.9553,
+  "date": "2026-12-21",
+  "utc_offset": 1,
+  "ephem_sunrise_utc": null,
+  "ephem_sunset_utc": null,
+  "polar": "night"
+ },
+ {
+  "name": "guangzhou",
+  "lat": 23.1291,
+  "lon": 113.2644,
+  "date": "2026-12-04",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2026-12-03T22:53:05Z",
+  "ephem_sunset_utc": "2026-12-04T09:40:45Z",
+  "polar": null
+ },
+ {
+  "name": "sanya",
+  "lat": 18.2528,
+  "lon": 109.5119,
+  "date": "2026-12-04",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2026-12-03T22:59:02Z",
+  "ephem_sunset_utc": "2026-12-04T10:04:52Z",
+  "polar": null
+ },
+ {
+  "name": "equator",
+  "lat": 0.0,
+  "lon": 116.4074,
+  "date": "2026-12-04",
+  "utc_offset": 8,
+  "ephem_sunrise_utc": "2026-12-03T22:00:43Z",
+  "ephem_sunset_utc": "2026-12-04T10:08:06Z",
+  "polar": null
+ }
+]

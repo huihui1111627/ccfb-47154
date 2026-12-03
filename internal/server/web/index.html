@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>城市路灯配置中心 · 单灯溯源</title>
+<style>
+:root{
+  --bg:#0f172a; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --brand:#1d4ed8; --brand2:#0ea5e9; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+  --night:#1e293b; --dim:#334155; --gold:#ca8a04; --chip:#f1f5f9;
+  --shadow:0 1px 3px rgba(15,23,42,.08),0 4px 16px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f1f5f9;color:var(--ink);font-size:14px}
+header.topbar{background:linear-gradient(100deg,#0b1226,#1e3a8a 60%,#0369a1);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:30;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+header.topbar .logo{font-size:18px;font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+header.topbar .logo .bulb{font-size:22px}
+header.topbar .sub{color:#bfdbfe;font-size:12px}
+header.topbar .spacer{flex:1}
+header.topbar input[type=date]{padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:13px;color-scheme:dark}
+header.topbar .ver{font-size:11px;color:#93c5fd;font-family:ui-monospace,Menlo,monospace}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px 20px 40px;max-width:1760px;margin:0 auto}
+.sidebar{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 92px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px}
+.filters{display:grid;gap:8px;margin-bottom:10px}
+.filters input,.filters select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;background:#f8fafc}
+.filters .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lamp-list{display:flex;flex-direction:column;gap:4px}
+.lamp-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.lamp-item:hover{background:#f8fafc}
+.lamp-item.active{background:#eff6ff;border-color:#bfdbfe}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:#cbd5e1;position:relative}
+.dot.on{background:#facc15;box-shadow:0 0 8px #facc15}
+.dot.off{background:#475569}
+.dot.fault{background:var(--bad);box-shadow:0 0 8px rgba(220,38,38,.7);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.lamp-item .li-main{min-width:0;flex:1}
+.lamp-item .li-name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lamp-item .li-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.6;white-space:nowrap}
+.badge.blue{background:#dbeafe;color:#1e40af}.badge.green{background:#dcfce7;color:#166534}
+.badge.amber{background:#fef3c7;color:#92400e}.badge.red{background:#fee2e2;color:#991b1b}
+.badge.gray{background:#e2e8f0;color:#334155}.badge.gold{background:#fef9c3;color:#854d0e}
+.badge.purple{background:#ede9fe;color:#5b21b6}
+.main{min-width:0;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px}
+.card h2{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .hint{font-weight:400;font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:13px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-weight:600;word-break:break-word}
+.pill-row{display:flex;flex-wrap:wrap;gap:6px}
+/* timeline */
+.tl-wrap{position:relative;margin:26px 0 8px}
+.tl-axis{position:relative;height:46px;border-radius:10px;overflow:hidden;display:flex;background:#0b1226}
+.tl-seg{position:absolute;top:0;bottom:0;border-right:1px solid rgba(255,255,255,.18);display:flex;align-items:flex-start;justify-content:center;overflow:hidden;cursor:pointer}
+.tl-seg span{font-size:10px;color:rgba(255,255,255,.92);padding:3px 2px;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.tl-seg.off{background:repeating-linear-gradient(45deg,#1e293b,#1e293b 6px,#263449 6px,#263449 12px)}
+.tl-ov{position:absolute;top:-6px;bottom:-6px;border:2px solid var(--gold);background:rgba(202,138,4,.16);border-radius:6px;pointer-events:none}
+.tl-now{position:absolute;top:-8px;bottom:-8px;width:2px;background:#ef4444;z-index:5;box-shadow:0 0 6px #ef4444}
+.tl-now::before{content:"现在";position:absolute;top:-18px;left:-12px;font-size:10px;color:var(--bad);font-weight:700}
+.tl-ticks{position:relative;height:18px;margin-top:2px}
+.tl-ticks span{position:absolute;transform:translateX(-50%);font-size:10px;color:var(--muted);font-family:ui-monospace,monospace}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tbl th{text-align:left;color:var(--muted);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.tbl td{padding:7px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+table.tbl tr:hover td{background:#f8fafc}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.src-chain{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.src-cand{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;font-size:12.5px}
+.src-cand.win{border-color:#86efac;background:#f0fdf4}
+.src-cand .mark{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:700}
+.src-cand.win .mark{background:var(--ok);color:#fff}
+.src-cand.miss .mark{background:#e2e8f0;color:#94a3b8}
+.src-cand .why{color:var(--muted);font-size:11.5px}
+.item-block{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.item-block:last-child{margin-bottom:0}
+.item-block .ib-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.item-block .ib-title{font-weight:700;font-size:13.5px}
+.item-block .ib-val{font-size:12.5px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:3px 9px;font-family:ui-monospace,Menlo,monospace}
+.item-block details{margin-top:6px}
+.item-block details summary{cursor:pointer;color:var(--muted);font-size:12px}
+.item-block pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;overflow:auto;max-height:260px;font-size:11px;line-height:1.5}
+.reason-chip{display:inline-flex;align-items:center;gap:4px;background:#ede9fe;color:#5b21b6;border-radius:999px;padding:2px 10px;font-size:11.5px;margin:2px 4px 2px 0}
+.week-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.week-tabs button{padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:#f8fafc;cursor:pointer;font-size:12px}
+.week-tabs button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+.strip{display:flex;gap:2px;overflow-x:auto;padding:6px 2px 10px}
+.pole{min-width:26px;height:58px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:4px;font-size:9px;color:#fff;position:relative;cursor:default;flex:1 0 22px}
+.pole.on{background:linear-gradient(180deg,#fde047,#eab308);color:#422006}
+.pole.off{background:#1e293b}
+.pole.prot{outline:2px solid #2563eb;outline-offset:-2px}
+.pole.fault{background:repeating-linear-gradient(45deg,#dc2626,#dc2626 5px,#7f1d1d 5px,#7f1d1d 10px)}
+.pole .pi{font-weight:700}
+.pole .pl{opacity:.85}
+.curve-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.curve-wrap svg{background:#f8fafc;border:1px solid var(--line);border-radius:10px}
+.big-power{font-size:30px;font-weight:800;color:var(--brand);line-height:1}
+.big-power small{font-size:13px;color:var(--muted);font-weight:500}
+.btn{border:0;border-radius:9px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn.red{background:var(--bad);color:#fff}.btn.green{background:var(--ok);color:#fff}
+.btn.blue{background:var(--brand);color:#fff}.btn.ghost{background:#f1f5f9;color:#334155;border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.ctrl-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctrl-row select{padding:7px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;background:#fff}
+.event-list{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:0}
+.event{display:flex;gap:10px;padding:8px 4px;border-bottom:1px dashed var(--line);font-size:12.5px}
+.event .et{color:var(--muted);font-family:ui-monospace,monospace;white-space:nowrap;font-size:11px;padding-top:1px}
+.toast{position:fixed;right:20px;bottom:20px;background:#0f172a;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.3);opacity:0;transform:translateY(10px);transition:.25s;z-index:99;max-width:380px}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:#991b1b}
+.muted{color:var(--muted)}
+.ok-text{color:var(--ok);font-weight:700}.bad-text{color:var(--bad);font-weight:700}.warn-text{color:var(--warn);font-weight:700}
+.section-anchor{scroll-margin-top:90px}
+details.rawjson summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:6px}
+@media (max-width:1100px){.layout{grid-template-columns:1fr}.sidebar{position:static;max-height:none}.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo"><span class="bulb">💡</span>城市路灯配置中心 <span class="sub">Config Center · 分层配置 / 天文时刻 / 动态分组 / 熄灯方案 / 光衰功率</span></div>
+  <div class="spacer"></div>
+  <label class="sub" style="color:#bfdbfe">查看日期</label>
+  <input type="date" id="datePicker">
+  <button class="btn ghost" id="refreshBtn" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)">刷新</button>
+  <span class="ver" id="verTag"></span>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="filters">
+      <input id="searchBox" placeholder="搜索灯号 / 名称 / 路段…">
+      <div class="row2">
+        <select id="districtFilter"><option value="">全部区</option></select>
+        <select id="roadFilter"><option value="">全部路段</option></select>
+      </div>
+      <select id="statusFilter">
+        <option value="">全部状态</option>
+        <option value="fault">仅故障</option>
+        <option value="sensor">仅带传感器</option>
+      </select>
+    </div>
+    <div class="muted" id="listCount" style="font-size:11px;padding:0 4px 6px"></div>
+    <div class="lamp-list" id="lampList"></div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="card"><h2>加载中…</h2></div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = async (p, opts) => {
+  const r = await fetch(p, opts);
+  if (!r.ok) { let m = r.statusText; try { const j = await r.json(); m = j.error || m; } catch(e){} throw new Error(m); }
+  return r.json();
+};
+function toast(msg, isErr){ const t=$("#toast"); t.textContent=msg; t.className="toast show"+(isErr?" err":""); clearTimeout(t._h); t._h=setTimeout(()=>t.className="toast", 3200); }
+function todayStr(){ const d=new Date(); return d.getFullYear()-String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function fmtMin(m){ if(m==null||isNaN(m)) return "—"; let x=((m%1440)+1440)%1440; if(Math.abs(m-1440)<1e-6) x=1440; const h=Math.floor(x/60), mm=Math.round(x%60); if(mm===60) return (h+1)+":00"; return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0"); }
+function fmtDateTime(s){ if(!s) return "—"; const d=new Date(s); if(isNaN(d)) return esc(s); return d.toLocaleString("zh-CN",{hour12:false}); }
+function ageYears(iso, at){ if(!iso) return "—"; const ms=(at?new Date(at):new Date())-new Date(iso); return (ms/(365.25*24*3600*1000)).toFixed(2)+" 年"; }
+function hexLuxColor(lux, on){
+  if(!on || lux<=0) return "#1e293b";
+  // map 0..60 lux to amber intensity
+  const t=Math.max(0,Math.min(1,lux/50));
+  const r=Math.round(120+135*t), g=Math.round(90+140*t), b=Math.round(20+40*t);
+  return `rgb(${r},${g},${b})`;
+}
+
+let WORLD=null, TRACE=null, curId=null, curDate=todayStr(), stripDate=null;
+
+async function init(){
+  curDate = todayStr();
+  $("#datePicker").value = curDate;
+  $("#datePicker").addEventListener("change", e => { curDate = e.target.value || todayStr(); stripDate=null; if(curId) loadTrace(); });
+  $("#refreshBtn").addEventListener("click", async ()=>{ await loadWorld(); if(curId) await loadTrace(); toast("已刷新"); });
+  $("#searchBox").addEventListener("input", renderLampList);
+  $("#districtFilter").addEventListener("change", ()=>{ fillRoadFilter(); renderLampList(); });
+  $("#roadFilter").addEventListener("change", renderLampList);
+  $("#statusFilter").addEventListener("change", renderLampList);
+  await loadWorld();
+  const q = new URLSearchParams(location.search).get("lamp");
+  const first = q && WORLD.lamps.find(l=>l.id===q) ? q : (WORLD.lamps[0]?.id);
+  if(first) selectLamp(first);
+}
+
+async function loadWorld(){
+  WORLD = await api("/api/world");
+  $("#verTag").textContent = "bundle v"+WORLD.bundle_version+" · "+WORLD.lamps.length+" 盏灯 · "+WORLD.roads.length+" 条路";
+  const df=$("#districtFilter"); df.innerHTML='<option value="">全部区</option>'+WORLD.districts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
+  fillRoadFilter();
+  renderLampList();
+  renderEvents();
+}
+function fillRoadFilter(){
+  const did=$("#districtFilter").value; const rf=$("#roadFilter");
+  const cur=rf.value;
+  rf.innerHTML='<option value="">全部路段</option>'+WORLD.roads.filter(r=>!did||r.district_id===did).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");
+  if([...rf.options].some(o=>o.value===cur)) rf.value=cur;
+}
+
+function renderLampList(){
+  if(!WORLD) return;
+  const q=$("#searchBox").value.trim().toLowerCase();
+  const did=$("#districtFilter").value, rid=$("#roadFilter").value, stf=$("#statusFilter").value;
+  const offSetByRoad={};
+  let list=WORLD.lamps.filter(l=>{
+    const road=WORLD.roads.find(r=>r.id===l.road_id);
+    if(did && (!road || road.district_id!==did)) return false;
+    if(rid && l.road_id!==rid) return false;
+    if(q){ const hay=(l.id+" "+l.name+" "+(road?road.name:"")+" "+(l.model_name||"")).toLowerCase(); if(!hay.includes(q)) return false; }
+    if(stf==="fault" && !l.fault) return false;
+    if(stf==="sensor" && !l.has_sensor) return false;
+    return true;
+  });
+  $("#listCount").textContent = `共 ${list.length} 盏（点击查看完整溯源）`;
+  $("#lampList").innerHTML = list.map(l=>{
+    const road=WORLD.roads.find(r=>r.id===l.road_id);
+    let cls="dot";
+    if(l.fault) cls+=" fault";
+    const grp=(l.group_names||[]).slice(0,2).map(n=>`<span class="badge purple">${esc(n)}</span>`).join(" ");
+    return `<div class="lamp-item ${l.id===curId?"active":""}" data-id="${esc(l.id)}">
+      <span class="${cls}"></span>
+      <div class="li-main">
+        <div class="li-name">${esc(l.name||l.id)} ${l.fault?'<span class="badge red">故障</span>':''} ${l.has_sensor?'<span class="badge blue">传感器</span>':''}</div>
+        <div class="li-sub">${esc(road?road.name:l.road_id)} · ${esc(l.model_name||l.model_id)} · #${l.pole_index}</div>
+      </div>
+    </div>`;
+  }).join("") || '<div class="muted" style="padding:12px">没有匹配的灯</div>';
+  $$("#lampList .lamp-item").forEach(el=>el.addEventListener("click",()=>selectLamp(el.dataset.id)));
+}
+
+async function selectLamp(id){
+  curId=id; stripDate=null;
+  renderLampList();
+  await loadTrace();
+}
+
+async function loadTrace(){
+  if(!curId) return;
+  $("#main").innerHTML='<div class="card"><h2>正在计算最终配置…</h2></div>';
+  try{
+    TRACE = await api(`/api/lights/${encodeURIComponent(curId)}/trace?date=${encodeURIComponent(curDate)}`);
+    renderTrace();
+    loadOffPlanPanel();
+  }catch(e){
+    $("#main").innerHTML=`<div class="card"><h2 class="bad-text">加载失败</h2><div>${esc(e.message)}</div></div>`;
+  }
+}
+
+function renderTrace(){
+  const t=TRACE, l=t.lamp, r=t.road, m=t.model, c=t.config;
+  const nowMin = (()=>{ const d=new Date(); return d.getHours()*60+d.getMinutes()+d.getSeconds()/60; })();
+  const isToday = t.date===todayStr();
+  $("#main").innerHTML = `
+    ${renderHeader(t)}
+    <div class="grid2">
+      ${renderSolar(t)}
+      ${renderPower(t)}
+    </div>
+    ${renderTimeline(t, isToday?nowMin:null)}
+    ${renderSegmentTable(t)}
+    ${renderSensor(t)}
+    ${renderConfig(c)}
+    ${renderGroups(t)}
+    ${offPlanCardHTML(t)}
+    ${renderCompensation(t)}
+    ${renderEvents()}
+  `;
+  wireAdmin();
+}
+
+function renderHeader(t){
+  const l=t.lamp, r=t.road;
+  const faultBadge = l.fault?'<span class="badge red">● 故障熄灭</span>':'<span class="badge green">● 正常</span>';
+  return `<div class="card section-anchor" id="sec-head">
+    <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+      <div style="font-size:34px">${l.fault?'🚨':'💡'}</div>
+      <div style="flex:1;min-width:280px">
+        <h2 style="margin-bottom:6px">${esc(l.name||l.id)} <span class="muted mono" style="font-size:12px;font-weight:400">${esc(l.id)}</span> ${faultBadge}
+          ${l.has_sensor?'<span class="badge blue">光照传感器</span>':''}
+          ${t.tonight_off?'<span class="badge gold">今晚后半夜在隔盏熄灯名单</span>':''}
+        </h2>
+        <div class="pill-row">
+          <span class="badge blue">${esc(r?r.name:l.road_id)}</span>
+          <span class="badge gray">${esc(t.district?t.district.name:'')}</span>
+          <span class="badge gray">杆序 #${l.pole_index}${r?` / 共 ${r.pole_ids.length} 杆`:''}</span>
+          <span class="badge gray">${esc(l.timezone)}</span>
+          <span class="badge gray">坐标 ${l.coord.lat.toFixed(4)}, ${l.coord.lon.toFixed(4)}</span>
+          <span class="badge purple">型号 ${esc(t.model?t.model.name:l.model_id)}</span>
+          <span class="badge gray">安装 ${fmtDateTime(l.installed_at).slice(0,10)}（${ageYears(l.installed_at,t.at)}）</span>
+          <span class="badge gray">累计点亮 ${(l.hours_lit||0).toFixed(1)} h</span>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        ${l.fault
+          ? '<button class="btn green" id="btnRepair">✔ 标记修复</button>'
+          : '<button class="btn red" id="btnFault">⚠ 模拟故障上报</button>'}
+        <select id="replaceModel">${(WORLD.models||[]).map(mo=>`<option value="${esc(mo.id)}" ${mo.id===l.model_id?'selected':''}>换为：${esc(mo.name)}</option>`).join("")}</select>
+        <button class="btn blue" id="btnReplace">更换灯具（小时清零）</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderSolar(t){
+  const tl=t.timeline, s=tl.solar||{};
+  let polar="";
+  if(tl.polar_day) polar='<div class="warn-text">⚠ 当天太阳全天不落（极昼），日出/日落锚点不存在，边界回退到配置的兜底时刻</div>';
+  if(tl.polar_night) polar='<div class="warn-text">⚠ 当天太阳全天不升（极夜），日出/日落锚点不存在，边界回退到配置的兜底时刻</div>';
+  return `<div class="card section-anchor" id="sec-solar">
+    <h2>🌅 当天太阳时刻 <span class="hint">按这盏灯自己的经纬度 + ${esc(t.date)} 计算（NOAA 天文算法，已与天文台/星历数据对照）</span></h2>
+    <dl class="kv">
+      <dt>日出（当地）</dt><dd class="mono">${tl.polar_night?'— 极夜 —':fmtMin(tl.sunrise_local_min)} <span class="muted">${s.SunriseUTC?new Date(s.SunriseUTC).toISOString():""}</span></dd>
+      <dt>日落（当地）</dt><dd class="mono">${tl.polar_day?'— 极昼 —':fmtMin(tl.sunset_local_min)} <span class="muted">${s.SunsetUTC?new Date(s.SunsetUTC).toISOString():""}</span></dd>
+      <dt>太阳正午</dt><dd class="mono">${s.SolarNoonUTC?new Date(s.SolarNoonUTC).toLocaleString("zh-CN",{hour12:false}):"—"}</dd>
+      <dt>太阳赤纬 / 时差</dt><dd class="mono">${(s.DeclinationDeg??0).toFixed(3)}° / ${(s.EquationOfTimeMin??0).toFixed(2)} 分</dd>
+      <dt>日期类型</dt><dd>${esc(tl.day_kind)}${tl.holiday_name?` · <span class="badge gold">${esc(tl.holiday_name)}</span>`:""}</dd>
+      <dt>命中时间表行</dt><dd class="mono">${esc(tl.selected_row_id)}</dd>
+    </dl>
+    ${polar}
+  </div>`;
+}
+
+function renderPower(t){
+  const p=t.power; if(!p) return '<div class="card"><h2>🔋 光衰与功率</h2><div class="muted">无型号数据</div></div>';
+  const decayPts=(t.model&&t.model.decay)||[];
+  const W=300,H=120,pad=26;
+  const maxH=Math.max(10000,...decayPts.map(d=>d.hours), p.hours_lit);
+  const xy=d=>[pad+(d.hours/maxH)*(W-pad-8), H-22-d.retention*(H-44)];
+  const path=decayPts.map((d,i)=>{const [x,y]=xy(d);return (i?"L":"M")+x.toFixed(1)+","+y.toFixed(1);}).join(" ");
+  const [hx,hy]=xy({hours:p.hours_lit,retention:p.retention});
+  return `<div class="card section-anchor" id="sec-power">
+    <h2>🔋 照度目标 → 实际功率 <span class="hint">亮度按路面照度(lux)配置，设备按累计小时与型号光衰曲线换算功率</span></h2>
+    <div class="curve-wrap">
+      <svg width="${W}" height="${H}" aria-label="光衰曲线">
+        <line x1="${pad}" y1="${H-22}" x2="${W-8}" y2="${H-22}" stroke="#94a3b8"/>
+        <line x1="${pad}" y1="22" x2="${pad}" y2="${H-22}" stroke="#94a3b8"/>
+        <text x="${pad-6}" y="${H-18}" text-anchor="end" font-size="9" fill="#64748b">0h</text>
+        <text x="${W-8}" y="${H-18}" text-anchor="end" font-size="9" fill="#64748b">${(maxH/1000).toFixed(0)}kh</text>
+        <text x="${pad-6}" y="26" text-anchor="end" font-size="9" fill="#64748b">100%</text>
+        <path d="${path}" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
+        <circle cx="${hx}" cy="${hy}" r="5" fill="#dc2626"/>
+        <text x="${hx+8}" y="${hy-6}" font-size="10" fill="#dc2626" font-weight="700">当前 ${p.hours_lit.toFixed(0)}h · 保持率 ${(p.retention*100).toFixed(1)}%</text>
+      </svg>
+      <div style="flex:1;min-width:220px">
+        <div class="big-power">${p.power_w.toFixed(1)} <small>W / 额定 ${p.rated_power_w}W</small></div>
+        <dl class="kv" style="margin-top:8px">
+          <dt>此刻目标照度</dt><dd>${p.target_lux.toFixed(1)} lux ${p.capped?'<span class="badge red">已达额定功率仍不足</span>':''}</dd>
+          <dt>新灯每瓦照度</dt><dd class="mono">${t.model?t.model.lux_per_watt.toFixed(3):"—"} lux/W</dd>
+          <dt>实际可达照度</dt><dd class="mono">${p.achieved_lux.toFixed(1)} lux</dd>
+          <dt>换算公式</dt><dd class="mono" style="font-size:11px">P = L ÷ (lux/W × 保持率)</dd>
+        </dl>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderTimeline(t, nowMin){
+  const segs=t.segments||[];
+  const blocks=segs.map((s,i)=>{
+    const left=Math.max(0,s.start_min)/1440*100, w=Math.max(0.2,(s.end_min-s.start_min))/1440*100;
+    const bg=s.on?hexLuxColor(s.lux,true):"";
+    const cls="tl-seg "+(s.on?"":"off");
+    const style=s.on?`background:${bg}`:"";
+    const label=(s.end_min-s.start_min)>55?esc(s.label):"";
+    return `<div class="${cls}" style="left:${left}%;width:${w}%;${style}" title="${esc(s.label)}｜${s.start_clock}–${s.end_clock}｜${s.on?("开 "+s.lux.toFixed(1)+"lux"):"关"}${s.holiday_scaled?"｜节假日系数":""}">
+      <span>${label}</span></div>`;
+  }).join("");
+  const ovs=(t.overlays||[]).filter(o=>o.date===t.date).map(o=>{
+    const left=o.start_min/1440*100,w=Math.max(0.3,(o.end_min-o.start_min))/1440*100;
+    return `<div class="tl-ov" style="left:${left}%;width:${w}%" title="${esc(o.reason)}｜${fmtMin(o.start_min)}-${fmtMin(o.end_min)}｜补到 ${o.lux}lux"></div>`;
+  }).join("");
+  const ticks=[0,360,720,1080,1440].map(m=>`<span style="left:${m/1440*100}%">${m===1440?"24:00":fmtMin(m)}</span>`).join("");
+  const now = nowMin!=null?`<div class="tl-now" style="left:${Math.min(99.9,nowMin/1440*100)}%"></div>`:"";
+  return `<div class="card section-anchor" id="sec-timeline">
+    <h2>🕐 ${esc(t.date)} 全天时段图 <span class="hint">色块=程序时段（亮度按 lux 着色）；金边=故障补偿叠加；红線=当前时刻</span></h2>
+    <div class="tl-wrap">
+      <div class="tl-axis">${blocks}${ovs}${now}</div>
+      <div class="tl-ticks">${ticks}</div>
+    </div>
+    <div class="legend">
+      <span><i style="background:#eab308"></i>开灯（目标照度越高越亮）</span>
+      <span><i style="background:repeating-linear-gradient(45deg,#1e293b,#1e293b 4px,#263449 4px,#263449 8px)"></i>关灯/熄灯窗口</span>
+      <span><i style="background:rgba(202,138,4,.25);border:2px solid #ca8a04"></i>故障补偿区间</span>
+      <span><i style="background:#ef4444"></i>当前时刻</span>
+    </div>
+  </div>`;
+}
+
+function renderSegmentTable(t){
+  const rows=(t.segments||[]).map(s=>{
+    const anchor = s.start_anchor&&s.start_anchor!=="clock" ? ` <span class="muted">(${esc(s.start_anchor)}${s.start_fallback?"·极昼/夜兜底":""})</span>` : "";
+    const hbScale = t.config.items.find(i=>i.key==="holiday_brightness")?.value?.lux_scale ?? 1;
+    const powerCell = (s.on && s.power_w!=null)
+      ? `${s.power_w.toFixed(1)} W${s.capped?' <span class="badge red">封顶</span>':''}`
+      : "—";
+    return `<tr>
+      <td><b>${esc(s.label)}</b><div class="muted" style="font-size:11px">${esc(s.id)}${s.role?` · role=${esc(s.role)}`:""}</div></td>
+      <td class="mono">${esc(s.start_clock)}${anchor}</td>
+      <td class="mono">${esc(s.end_clock)}</td>
+      <td>${s.on?'<span class="badge green">开</span>':'<span class="badge gray">关</span>'}${s.role==="late_off"&&t.tonight_off?' <span class="badge gold">本灯今晚熄</span>':''}</td>
+      <td class="mono">${s.on? s.lux.toFixed(1)+" lux":"—"}${s.holiday_scaled?` <span class="badge amber">节日×${hbScale}</span>`:""}</td>
+      <td class="mono">${powerCell}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="card section-anchor" id="sec-segments">
+    <h2>📋 今天各个时段的最终值 <span class="hint">服务端算得的边界与设备本地表完全一致（同一套调度内核）</span></h2>
+    <div style="overflow:auto"><table class="tbl">
+      <thead><tr><th>时段</th><th>开始</th><th>结束</th><th>开关</th><th>目标照度</th><th>设备功率(按当前小时)</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+  </div>`;
+}
+
+function renderSensor(t){
+  const l=t.lamp, sp=t.config?.items.find(i=>i.key==="sensor")?.value;
+  const p=t.sensor;
+  if(!l.has_sensor) return `<div class="card"><h2>🌦 光照传感器</h2><div class="muted">这盏灯没有光照传感器，开灯完全按时间表（日出日落相对时刻）执行。</div></div>`;
+  const s=sp||{};
+  let pred="";
+  if(p){
+    pred=`<dl class="kv" style="margin-top:8px">
+      <dt>策略</dt><dd>${s.enabled?'<span class="badge green">传感器条件启用</span>':'<span class="badge gray">未启用</span>'} 照度≤<b>${s.lux_threshold??"—"}</b> lux 且不早于日落前 <b>${s.earliest_before_sunset_min??30}</b> 分钟</dd>
+      <dt>时刻表开灯</dt><dd class="mono">${fmtMin(p.scheduled_on_min)}（日落 ${fmtMin(p.sunset_local_min)}）</dd>
+      <dt>光照穿越点</dt><dd class="mono">${p.crossing_min!=null?fmtMin(p.crossing_min)+"（插值）":"本日期无足够上报/未穿越"}</dd>
+      <dt>传感器触发</dt><dd class="mono">${p.sensor_trigger_min!=null?fmtMin(p.sensor_trigger_min):"—"}</dd>
+      <dt><b>今晚实际开灯</b></dt><dd class="mono" style="color:var(--brand);font-size:15px">${fmtMin(p.effective_on_min)}（设备第 ${p.device_on_tick} 分钟 tick 切换）</dd>
+      <dt>判定原因</dt><dd>${sensorReason(p.reason)}</dd>
+      <dt>上报样本</dt><dd>${p.sample_count} 条（服务端据此回算今晚应开时间）</dd>
+    </dl>`;
+  }
+  return `<div class="card section-anchor" id="sec-sensor">
+    <h2>🌦 光照传感器联合判断 <span class="hint">条件：光照低于阈值 且 不早于日落前半小时；与时间表取“先到者”，阴天提前、晴天按时</span></h2>
+    ${pred}
+  </div>`;
+}
+function sensorReason(r){
+  return ({
+    schedule:"晴天/无提前穿越：按时刻表时间开灯",
+    schedule_after_sensor:"传感器穿越晚于时刻表：时刻表强制按时开",
+    sensor_early:"阴天光照提前低于阈值：传感器提前开灯",
+    sensor_early_clamped:"阴天穿越过早：被“日落前30分钟”下限钳制后提前开",
+    no_samples:"暂无当日光照上报，按时刻表",
+    no_crossing:"上报窗口内未降到阈值以下，按时刻表",
+    sensor_disabled:"传感器策略未启用",
+    no_sensor_policy:"无传感器策略",
+    polar_no_sunset:"极昼/极夜无日落锚点，按兜底时刻",
+  })[r]||esc(r);
+}
+
+function renderConfig(c){
+  const blocks=(c.items||[]).map(it=>{
+    const win=it.winner;
+    const cands=(it.candidates||[]).map(cd=>`
+      <div class="src-cand ${cd.selected?"win":(cd.has_value?"":"miss")}">
+        <div class="mark">${cd.selected?"✓":(cd.has_value?"·":"—")}</div>
+        <div style="flex:1">
+          <div><b>${esc(cd.title)}</b> ${cd.selected?'<span class="badge green">最终取值来源</span>':(cd.has_value?'<span class="badge gray">有配置但优先级更低</span>':'<span class="muted">未配置此项</span>')}</div>
+          <div class="why">层级 ${esc(cd.layer)} · scope ${esc(cd.scope_id)}${cd.doc_id?" · doc "+esc(cd.doc_id):""}${cd.reasons&&cd.reasons.length?" · 命中条件："+cd.reasons.map(esc).join("；"):""}</div>
+        </div>
+      </div>`).join("");
+    return `<div class="item-block">
+      <div class="ib-head">
+        <span class="ib-title">${esc(it.title)}</span>
+        ${it.is_default?'<span class="badge amber">内置默认值</span>':`<span class="badge green">来自 ${esc(win?win.title:"")}</span>`}
+        <span class="ib-val">${summarizeItem(it)}</span>
+      </div>
+      <div class="muted" style="font-size:12px;margin-bottom:6px">${esc(it.explanation)}</div>
+      <div class="src-chain">${cands}</div>
+      <details class="rawjson"><summary>查看该项最终值原始 JSON</summary><pre>${esc(JSON.stringify(it.value,null,2))}</pre></details>
+    </div>`;
+  }).join("");
+  return `<div class="card section-anchor" id="sec-config">
+    <h2>🧩 每个配置项的最终值与计算来路 <span class="hint">链：全市 → 区 → 路段 → 命中分组(按事先先后) → 单灯；每项独立取第一个非空值</span></h2>
+    ${blocks}
+  </div>`;
+}
+
+function summarizeItem(it){
+  const v=it.value; if(v==null) return "—";
+  switch(it.key){
+    case "program": return `${v.rows? v.rows.length:0} 行日期/时段表`;
+    case "sensor": return v.enabled?`开 · ≤${v.lux_threshold}lux · 日落前${v.earliest_before_sunset_min}分下限`:"关";
+    case "compensation": return v.enabled?`开 · 补到 ${v.boost_lux}lux · 向外找 ${v.max_search||"∞"} 杆`:"关";
+    case "offplan": return v.enabled?`开 · 连熄≤${v.max_consecutive_off} · 横道保护${v.protect_crosswalk?"是":"否"} · 周轮换${v.rotate_weekly?"是":"否"}`:"关";
+    case "holiday_brightness": return v.enabled?`节日亮度 ×${v.lux_scale}`:"不缩放";
+    default: return JSON.stringify(v);
+  }
+}
+
+function renderGroups(t){
+  const ms=t.config.memberships||[];
+  const mine = ms.length? ms.map(m=>`<div style="margin-bottom:8px"><span class="badge purple">${esc(m.group.name)}</span> <span class="muted" style="font-size:11px">先后次序 #${m.group.precedence}（同层重叠时数字小者优先）</span><div>${(m.reasons||[]).map(r=>`<span class="reason-chip">✓ ${esc(r)}</span>`).join("")}</div></div>`).join("")
+    : '<div class="muted">这盏灯不属于任何分组（仅受市/区/路段/单灯层级配置影响）。</div>';
+  const all=(WORLD.groups||[]).map(g=>`<tr>
+      <td><b>${esc(g.name)}</b><div class="muted" style="font-size:11px">次序 ${g.precedence} · ${g.manual_members&&g.manual_members.length?`手工 ${g.manual_members.length} 人`:"纯规则"}</div></td>
+      <td>${esc(g.rule_text||"手工名单")}</td>
+      <td class="mono">${g.member_count}</td>
+    </tr>`).join("");
+  return `<div class="card section-anchor" id="sec-groups">
+    <h2>👥 分组归属与命中条件 <span class="hint">规则按属性实时计算；改属性或装满三年当天自动进出，最终值随之变化</span></h2>
+    <div style="margin-bottom:12px">${mine}</div>
+    <details open><summary style="cursor:pointer;font-weight:600;font-size:13px;margin-bottom:6px">全部分组与规则（${(WORLD.groups||[]).length}）</summary>
+      <table class="tbl"><thead><tr><th>分组</th><th>定义条件</th><th>当前成员</th></tr></thead><tbody>${all}</tbody></table>
+    </details>
+  </div>`;
+}
+
+function offPlanCardHTML(t){
+  const p=t.off_plan;
+  if(!p){ return `<div class="card"><h2>🌙 后半夜隔盏熄灯方案</h2><div class="muted">该路段当前没有方案。</div></div>`; }
+  if(!stripDate) stripDate=t.date;
+  const nightRows=p.nights.map((n,i)=>{
+    const wd=["周一","周二","周三","周四","周五","周六","周日"][i];
+    const mine=n.off_lamp_ids.includes(t.lamp.id);
+    return `<tr style="cursor:pointer" data-date="${esc(n.date)}" class="night-row ${n.date===stripDate?"":""}">
+      <td class="mono">${esc(n.date)} <span class="muted">${wd}</span></td>
+      <td>${n.off_lamp_ids.length} 盏</td>
+      <td>${mine?'<span class="badge gold">本灯熄灭</span>':'<span class="badge green">本灯常亮</span>'}</td>
+    </tr>`;
+  }).join("");
+  const dateTabs=p.nights.map(n=>`<button data-date="${esc(n.date)}" class="${n.date===stripDate?"active":""}">${esc(n.date.slice(5))}</button>`).join("");
+  return `<div class="card section-anchor" id="sec-offplan">
+    <h2>🌙 路段隔盏熄灯周方案 <span class="hint">${esc(t.road.name)} · 周起始 ${esc(p.week_start)} · 方案版本 v${p.version} · 服务端按杆序自动排出</span></h2>
+    <div class="week-tabs" id="nightTabs">${dateTabs}</div>
+    <div id="stripBox"><div class="muted">加载杆序图…</div></div>
+    <div style="margin-top:10px;overflow:auto"><table class="tbl"><thead><tr><th>夜（日期）</th><th>熄灯数</th><th>本灯</th></tr></thead><tbody>${nightRows}</tbody></table></div>
+  </div>`;
+}
+
+async function loadOffPlanPanel(){
+  if(!TRACE) return;
+  const roadId=TRACE.lamp.road_id;
+  try{
+    const data=await api(`/api/roads/${encodeURIComponent(roadId)}/offplan?date=${encodeURIComponent(stripDate||TRACE.date)}`);
+    const strip=(data.strips&&data.strips[stripDate||TRACE.date])||[];
+    const val=data.validation||[];
+    const valHtml = val.length? `<div class="bad-text">校验发现 ${val.length} 个问题：${val.map(v=>esc(v.kind+":"+v.detail)).join("；")}</div>`
+      : '<div class="ok-text">✔ 约束校验通过：每夜无连熄≥3盏、横道两边常亮、一周每灯熄灯夜数差≤1</div>';
+    const cells=strip.map(p=>{
+      const lamp=WORLD.lamps.find(l=>l.id===p.lamp_id);
+      const fault=lamp&&lamp.fault;
+      let cls="pole "+(p.off?"off":"on")+(p.protected?" prot":"")+(fault?" fault":"");
+      return `<div class="${cls}" title="杆#${p.index} ${esc(p.lamp_id)}${p.protected?" · 横道保护":""}${p.off?" · 当晚熄灯":""}${fault?" · 故障":""}">
+        <span class="pi">${p.index}</span><span class="pl">${p.protected?"横道":(p.off?"熄":"亮")}</span></div>`;
+    }).join("");
+    const box=$("#stripBox");
+    if(box){ box.innerHTML=`<div class="strip">${cells}</div>${valHtml}`; }
+    $$("#nightTabs button").forEach(b=>b.addEventListener("click",()=>{ stripDate=b.dataset.date; refreshOffPlanCard(); }));
+    $$(".night-row").forEach(tr=>tr.addEventListener("click",()=>{ stripDate=tr.dataset.date; refreshOffPlanCard(); }));
+  }catch(e){ const box=$("#stripBox"); if(box) box.innerHTML=`<div class="bad-text">杆序图加载失败：${esc(e.message)}</div>`; }
+}
+
+function refreshOffPlanCard(){
+  const old=$("#sec-offplan");
+  if(old && TRACE){ old.outerHTML = offPlanCardHTML(TRACE); }
+  loadOffPlanPanel();
+}
+
+function renderCompensation(t){
+  const ov=(t.overlays||[]).filter(o=>o.date===t.date);
+  const recs=t.recruitment||[];
+  let ovHtml;
+  if(t.lamp.fault){
+    const rec=recs.find(r=>r.fault_lamp_id===t.lamp.id);
+    ovHtml=`<div class="bad-text">这盏灯当前故障熄灭。${rec?`服务端已按路段策略（补到 ${rec.boost_lux} lux）征召相邻灯：${(rec.recruit_ids||[]).map(id=>`<span class="reason-chip">${esc(id)}</span>`).join("")||"路段内暂无健康灯可补"}；相邻灯也坏时继续向外找。修复后各灯回到当前配置对应值。`:"补偿计算中…"}</div>`;
+  } else if(ov.length){
+    ovHtml=`<div>本灯正被故障补偿征召，今天的补偿覆盖区间：</div><table class="tbl" style="margin-top:6px"><thead><tr><th>区间</th><th>补偿目标照度</th><th>原因</th></tr></thead><tbody>
+      ${ov.map(o=>`<tr><td class="mono">${fmtMin(o.start_min)}–${fmtMin(o.end_min)}</td><td class="mono"><b>${o.lux.toFixed(1)} lux</b></td><td>${esc(o.reason)}</td></tr>`).join("")}
+    </tbody></table><div class="muted" style="margin-top:6px;font-size:12px">补偿为服务端按当前故障与最新配置实时计算；补偿期间上层改配置，下次下发即按新值执行；故障修复后叠加层撤销。</div>`;
+  } else {
+    ovHtml='<div class="muted">当前没有针对这盏灯的故障补偿叠加。</div>';
+  }
+  const recHtml = recs.length? `<details style="margin-top:8px" open><summary style="cursor:pointer;font-size:12px;color:var(--muted)">本路段当前 ${recs.length} 起故障补偿</summary>
+    <table class="tbl"><thead><tr><th>故障灯</th><th>补光照度</th><th>左侧征召</th><th>右侧征召</th></tr></thead><tbody>
+    ${recs.map(r=>`<tr><td class="mono">${esc(r.fault_lamp_id)}</td><td class="mono">${r.boost_lux} lux</td><td class="mono">${esc(r.left_id||"—")}</td><td class="mono">${esc(r.right_id||"—")}</td></tr>`).join("")}
+    </tbody></table></details>` : "";
+  return `<div class="card section-anchor" id="sec-comp">
+    <h2>🚨 故障熄灯与相邻补光 <span class="hint">前后紧邻两盏自动调亮；邻灯也坏则向外找；优先级高于熄灯方案</span></h2>
+    ${ovHtml}${recHtml}
+  </div>`;
+}
+
+function renderEvents(){
+  const evs=(WORLD.events||[]).slice(0,18);
+  return `<div class="card section-anchor" id="sec-events">
+    <h2>📜 配置与仿真事件流 <span class="hint">最近 ${evs.length} 条（随机自测的全部一致性结果见 cmd/selftest）</span></h2>
+    <div class="event-list">${evs.map(e=>`<div class="event"><span class="et">${fmtDateTime(e.at).slice(5)}</span><span><span class="badge ${e.kind==="fault"?"red":e.kind==="repair"?"green":e.kind==="topology"?"amber":"blue"}">${esc(e.kind)}</span> <b>${esc(e.title)}</b>${e.detail?`<div class="muted" style="font-size:11.5px">${esc(e.detail)}</div>`:""}</span></div>`).join("")||'<div class="muted">暂无事件</div>'}</div>
+  </div>`;
+}
+
+function wireAdmin(){
+  const bf=$("#btnFault"), br=$("#btnRepair"), bp=$("#btnReplace");
+  if(bf) bf.addEventListener("click", async()=>{
+    try{ await api("/api/admin/fault",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lamp_id:curId,fault:true})});
+      toast("已上报故障，服务端正在计算相邻补光…"); await loadWorld(); await loadTrace(); renderLampList();
+    }catch(e){ toast(e.message,true); }
+  });
+  if(br) br.addEventListener("click", async()=>{
+    try{ await api("/api/admin/fault",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lamp_id:curId,fault:false})});
+      toast("已修复，补偿叠加撤销"); await loadWorld(); await loadTrace(); renderLampList();
+    }catch(e){ toast(e.message,true); }
+  });
+  if(bp) bp.addEventListener("click", async()=>{
+    const model=$("#replaceModel").value;
+    try{ await api("/api/admin/replace",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lamp_id:curId,model_id:model})});
+      toast("灯具已更换，小时数清零并按新曲线换算"); await loadWorld(); await loadTrace(); renderLampList();
+    }catch(e){ toast(e.message,true); }
+  });
+}
+
+init().catch(e=>{ $("#main").innerHTML=`<div class="card"><h2 class="bad-text">初始化失败</h2><pre>${esc(e.stack||e.message)}</pre></div>`; });
+</script>
+</body>
+</html>
